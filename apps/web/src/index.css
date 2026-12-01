@@ -3,8 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
   body {
-    @apply bg-slate-50 text-slate-900 selection:bg-blue-100 selection:text-blue-900;
+    @apply text-slate-900 selection:bg-emerald-100 selection:text-emerald-900;
+    font-feature-settings: 'cv11', 'ss01';
+    background-color: #f6f8f7;
+    background-image: radial-gradient(1200px 400px at 100% -10%, rgba(27, 149, 80, 0.06), transparent 60%);
+    background-attachment: fixed;
   }
 }
 
@@ -38,7 +46,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d5dcd8;
   border-radius: 9999px;
 }
 

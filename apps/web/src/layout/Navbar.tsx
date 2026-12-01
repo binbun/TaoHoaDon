@@ -13,7 +13,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileSidebar }) => {
   const location = useLocation();
 
   return (
-    <header className="h-14 sm:h-16 bg-white border-b border-slate-200/80 px-3 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20 shadow-xs">
+    <header className="h-14 sm:h-16 bg-white/80 backdrop-blur-md border-b border-slate-200/70 px-3 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20">
       <div className="flex items-center gap-2.5 sm:gap-3">
         {/* Mobile Hamburger Toggle Button */}
         <button
@@ -25,7 +25,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileSidebar }) => {
           <Menu className="w-5 h-5" />
         </button>
 
-        <h2 className="text-base sm:text-lg font-bold text-slate-800 tracking-tight truncate max-w-[200px] sm:max-w-md">
+        <h2 className="text-base sm:text-lg font-semibold text-slate-800 tracking-tight truncate max-w-[200px] sm:max-w-md">
           {getPageTitle(location.pathname)}
         </h2>
       </div>

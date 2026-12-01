@@ -22,16 +22,16 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={clsx(
-        'bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden',
+        'bg-white rounded-2xl border border-slate-200/70 shadow-card overflow-hidden transition-shadow',
         className
       )}
       {...props}
     >
       {(title || action) && (
-        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-gradient-to-b from-white to-slate-50/40 flex items-center justify-between">
           <div>
             {title && typeof title === 'string' ? (
-              <h3 className="font-bold text-slate-900 text-base">{title}</h3>
+              <h3 className="font-semibold text-slate-900 text-base tracking-tight">{title}</h3>
             ) : (
               title
             )}

@@ -59,15 +59,16 @@ function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: Lunar
       o.paid,
       o.remaining,
     ]),
-    // "Nợ cũ" / "Tổng thanh toán" / "Còn lại" are not summed: the same old debt repeats on each later invoice
+    // "Nợ cũ" is the customer's debt from before the month, shown once on their first invoice
     [
       '',
       '',
       `TỔNG ${orders.length} ĐƠN`,
       orders.reduce((sum, o) => sum + o.orderAmount, 0),
-      '',
-      '',
+      orders.reduce((sum, o) => sum + o.previousDebt, 0),
+      orders.reduce((sum, o) => sum + o.grandTotal, 0),
       orders.reduce((sum, o) => sum + o.paid, 0),
+      orders.reduce((sum, o) => sum + o.remaining, 0),
     ],
   ]);
   sheet['!merges'] = [

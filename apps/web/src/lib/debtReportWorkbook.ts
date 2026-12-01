@@ -32,7 +32,7 @@ const SUMMARY_HEADER = ['Tên KH', 'Số điện thoại', 'Nợ đầu tháng',
 // ---- Styling (xlsx-js-style) ----
 const FONT = 'Times New Roman';
 const BASE_SIZE = 14;
-const thin = { style: 'thin', color: { rgb: '9CA3AF' } };
+const thin = { style: 'thin', color: { rgb: '000000' } };
 const BORDER = { top: thin, bottom: thin, left: thin, right: thin };
 
 const TITLE_STYLE = { font: { name: FONT, bold: true, sz: 20, color: { rgb: '1F4E79' } }, alignment: { vertical: 'center' } };

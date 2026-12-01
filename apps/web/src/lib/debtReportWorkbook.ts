@@ -25,7 +25,7 @@ export interface DebtReportResponse {
 
 const MONEY_FORMAT = '#,##0';
 
-const HEADER = ['Ngày tạo', 'Số đơn hàng', 'Tên KH', 'Tổng tiền hàng', 'Nợ cũ', 'Tổng thanh toán', 'Đã TT', 'Còn lại'];
+const HEADER = ['Ngày tạo', 'Số đơn hàng', 'Tên KH', 'Tổng tiền hàng', 'Tổng thanh toán', 'Đã TT', 'Còn lại'];
 
 const SUMMARY_HEADER = ['Tên KH', 'Số điện thoại', 'Nợ đầu tháng', 'Phát sinh', 'Đã thanh toán', 'Nợ cuối tháng'];
 
@@ -55,18 +55,16 @@ function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: Lunar
       o.quotationNumber,
       o.companyName,
       o.orderAmount,
-      o.previousDebt,
       o.grandTotal,
       o.paid,
       o.remaining,
     ]),
-    // "Nợ cũ" / "Tổng thanh toán" / "Còn lại" are not summed: the same old debt repeats on each later invoice
+    // "Tổng thanh toán" / "Còn lại" are not summed: the same old debt repeats on each later invoice
     [
       '',
       '',
       `TỔNG ${orders.length} ĐƠN`,
       orders.reduce((sum, o) => sum + o.orderAmount, 0),
-      '',
       '',
       orders.reduce((sum, o) => sum + o.paid, 0),
     ],
@@ -75,7 +73,7 @@ function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: Lunar
     { s: { r: 0, c: 0 }, e: { r: 0, c: HEADER.length - 1 } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: HEADER.length - 1 } },
   ];
-  sheet['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 34 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];
+  sheet['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 34 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];
   formatMoneyColumns(sheet, 3);
   return sheet;
 }

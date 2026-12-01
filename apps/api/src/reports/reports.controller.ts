@@ -21,6 +21,8 @@ export async function getDebtReport(req: AuthenticatedRequest, res: Response, ne
     const [customers, orders, payments] = await Promise.all([
       prisma.customer.findMany({ select: { id: true, companyName: true, phone: true, openingDebt: true } }),
       prisma.quotation.findMany({
+        // Drafts are not real orders yet: keep them out of the debt report / export
+        where: { status: { not: 'DRAFT' } },
         select: {
           id: true,
           customerId: true,

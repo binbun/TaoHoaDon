@@ -43,11 +43,12 @@ function formatMoneyColumns(sheet: XLSX.WorkSheet, firstMoneyColumn: number) {
   }
 }
 
-function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: LunarMonth) {
+// openingDebt: the customer's debt from before the month, shown above their own tab's table
+function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: LunarMonth, openingDebt?: number) {
   const sheet = XLSX.utils.aoa_to_sheet([
     [`${title} - ${formatLunarMonth(month).toUpperCase()}`],
     [`Dương lịch ${showDay(month.start)} – ${showDay(month.end)}`],
-    [],
+    openingDebt === undefined ? [] : [`Nợ cũ trước ${showDay(month.start)}`, '', '', openingDebt],
     HEADER,
     ...orders.map((o) => [
       `${showDay(o.quotationDate)} (${lunarDay(o.quotationDate)})`,
@@ -138,13 +139,14 @@ export function buildWorkbook(report: DebtReportResponse, month: LunarMonth) {
   for (const o of report.orders) {
     byCustomer.set(o.customerId, [...(byCustomer.get(o.customerId) ?? []), o]);
   }
+  const openingByCustomer = new Map(report.rows.map((r) => [r.customerId, r.openingBalance]));
   [...byCustomer.values()]
     .sort((a, b) => a[0].companyName.localeCompare(b[0].companyName, 'vi'))
     .forEach((orders) => {
       const name = orders[0].companyName;
       XLSX.utils.book_append_sheet(
         workbook,
-        buildOrdersSheet(`ĐƠN HÀNG ${name.toUpperCase()}`, orders, month),
+        buildOrdersSheet(`ĐƠN HÀNG ${name.toUpperCase()}`, orders, month, openingByCustomer.get(orders[0].customerId) ?? 0),
         makeSheetName(name, used)
       );
     });

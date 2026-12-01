@@ -15,7 +15,7 @@ export const Badge: React.FC<BadgeProps> = ({ status, variant, children, classNa
     return (
       <span
         className={clsx(
-          'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide shadow-xs',
+          'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide ring-1 ring-inset ring-black/5',
           info.bg,
           info.text,
           className

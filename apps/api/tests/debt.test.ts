@@ -137,10 +137,9 @@ describe('Customer debt ledger', () => {
 
     const { invoices, rows } = buildDebtReport({ customers, orders, payments, fromDay: '2026-10-10', toDay: '2026-11-08' });
     expect(invoices.map((i) => [i.quotationNumber, i.grandTotal, i.paid, i.remaining])).toEqual([
-      ['DH-1', 6000000, 5000000, 1000000], // 2,000,000 goods + 4,000,000 debt from before the period ("Nợ cũ", first invoice only)
-      ['DH-2', 2000000, 1000000, 1000000], // its own goods only
+      ['DH-1', 6000000, 5000000, 1000000], // carried to DH-2 as "Nợ cũ"
+      ['DH-2', 3000000, 1000000, 2000000],
     ]);
-    expect(invoices.map((i) => i.previousDebt)).toEqual([4000000, 0]);
     expect(rows[0].closingBalance).toBe(2000000);
   });
 

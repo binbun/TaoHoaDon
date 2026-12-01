@@ -280,14 +280,8 @@ export function buildDebtReport(input: DebtReportInput): {
       const id = p.paidDay <= toDay ? invoiceOf(p) : undefined;
       if (id) paidOnInvoice.set(id, (paidOnInvoice.get(id) ?? 0) + p.amount);
     }
-    // "Nợ cũ" is the customer's debt from before the period, shown once on their first invoice in it;
-    // it is no longer carried on each order, so adding the column up never counts it twice
-    let oldDebt = Math.max(0, row.openingBalance);
     for (const o of orders.filter((o) => o.quotationDay >= fromDay && o.quotationDay <= toDay)) {
-      const orderAmount = getOrderAmount(o);
-      const previousDebt = oldDebt;
-      oldDebt = 0;
-      const grandTotal = round(orderAmount + previousDebt);
+      const grandTotal = round(o.grandTotal);
       const paid = round((paidOnInvoice.get(o.id) ?? 0) + (settledWithoutPayment.get(o.id) ?? 0));
       invoices.push({
         id: o.id,
@@ -295,8 +289,8 @@ export function buildDebtReport(input: DebtReportInput): {
         companyName: c.companyName,
         quotationDay: o.quotationDay,
         quotationNumber: o.quotationNumber,
-        orderAmount,
-        previousDebt,
+        orderAmount: getOrderAmount(o),
+        previousDebt: round(o.previousDebt || 0),
         grandTotal,
         paid,
         remaining: Math.max(0, grandTotal - paid),

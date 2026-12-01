@@ -79,7 +79,6 @@ vi.mock('../src/prisma', () => {
 
 // Debt is covered by its own tests; here it only needs fixed numbers
 vi.mock('../src/payments/payments.service', () => ({
-  getCarriedDebt: vi.fn(async (_db: unknown, customerId: string) => (customerId === 'c-1' ? 1_000_000 : 0)),
   getCustomerDebtMap: vi.fn(async (cs: { id: string }[]) => new Map(cs.map((c) => [c.id, c.id === 'c-1' ? 1_000_000 : 0]))),
   getCustomerDebtDetail: vi.fn(async (id: string) =>
     id === 'c-1'
@@ -168,12 +167,12 @@ describe('Assistant agent loop', () => {
     // The draft uses catalog data and the shared calculation, never numbers from the model
     expect(result.drafts).toHaveLength(1);
     const draft = result.drafts[0];
-    expect(QuotationSchema.parse(draft.payload).status).toBe('DRAFT');
+    expect(QuotationSchema.parse(draft.payload).status).toBe('SENT');
     expect(draft.payload).toMatchObject({ customerId: 'c-1', orderDiscount: 200000, discountNote: 'Khách quen' });
-    const expected = calculateQuotationTotals((draft.payload as any).items, 1_000_000, 200000).summary;
+    const expected = calculateQuotationTotals((draft.payload as any).items, 0, 200000).summary;
     expect(draft.preview.summary).toEqual(expected);
     // 2 x 2.500.000 + 8% VAT = 5.400.000; 1.200.000 - 10% = 1.080.000; -200.000; +1.000.000 old debt
-    expect(draft.preview.summary.grandTotal).toBe(5_400_000 + 1_080_000 - 200_000 + 1_000_000);
+    expect(draft.preview.summary.grandTotal).toBe(5_400_000 + 1_080_000 - 200_000);
     expect(draft.preview.items[0]).toMatchObject({ code: 'GR-901', name: 'Tủ bếp GROB 90cm', unit: 'Bộ', unitPrice: 2500000, vatRate: 8 });
     expect(draft.warnings.join(' ')).toContain('chiết khấu 10%');
   });

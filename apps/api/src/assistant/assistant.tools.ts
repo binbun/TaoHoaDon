@@ -13,7 +13,7 @@ import {
   formatCurrency,
 } from '@taohoadon/shared';
 import { prisma } from '../prisma';
-import { getCarriedDebt, getCustomerDebtDetail, getCustomerDebtMap } from '../payments/payments.service';
+import { getCustomerDebtDetail, getCustomerDebtMap } from '../payments/payments.service';
 import type { LlmToolSpec } from './assistant.llm';
 
 export interface AssistantUser {
@@ -355,8 +355,7 @@ async function prepareQuotationDraft(args: any, ctx: ToolContext) {
   if (!parsed.success) errors.push(...parsed.error.errors.map((e) => `${e.path.join('.')}: ${e.message}`));
   if (errors.length || !customer) return { ok: false, errors: [...new Set(errors)] };
 
-  const previousDebt = await getCarriedDebt(prisma, customer.id);
-  const { calculatedItems, summary } = calculateQuotationTotals(items, previousDebt, orderDiscount);
+  const { calculatedItems, summary } = calculateQuotationTotals(items, 0, orderDiscount);
   if (orderDiscount > (summary.goodsTotal ?? 0)) {
     return { ok: false, errors: [`Giảm giá (${formatCurrency(orderDiscount)}) lớn hơn tiền hàng (${formatCurrency(summary.goodsTotal)}).`] };
   }

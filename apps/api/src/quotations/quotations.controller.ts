@@ -20,7 +20,7 @@ import {
 } from '../pdf/pdf.service';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { createAuditLog } from '../audit/audit.service';
-import { getCarriedDebt, getCustomerDebtDetail, getOrderPaid, lockCustomer, recordOrderPaid } from '../payments/payments.service';
+import { getCustomerDebtDetail, getOrderPaid, lockCustomer, recordOrderPaid } from '../payments/payments.service';
 
 // Today in Vietnam (UTC+7) as YYYY-MM-DD
 const vietnamToday = () => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -225,8 +225,8 @@ export async function createQuotation(req: AuthenticatedRequest, res: Response, 
 
     const newQuotation = await prisma.$transaction(async (tx) => {
       await lockCustomer(tx, validatedData.customerId);
-      // "Dư nợ cũ" is the customer's debt before this order, not a typed value
-      const previousDebt = await getCarriedDebt(tx, validatedData.customerId);
+      // Each order stands alone: old debt is no longer carried onto new orders (shown in the monthly debt export instead)
+      const previousDebt = 0;
       const { calculatedItems, summary } = calculateQuotationTotals(
         validatedData.items as QuotationItemInput[],
         previousDebt,

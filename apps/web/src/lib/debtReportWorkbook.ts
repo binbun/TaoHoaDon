@@ -34,7 +34,7 @@ const FONT = 'Calibri';
 const thin = { style: 'thin', color: { rgb: '9CA3AF' } };
 const BORDER = { top: thin, bottom: thin, left: thin, right: thin };
 
-const TITLE_STYLE = { font: { name: FONT, bold: true, sz: 14, color: { rgb: '14733E' } }, alignment: { vertical: 'center' } };
+const TITLE_STYLE = { font: { name: FONT, bold: true, sz: 14, color: { rgb: '1F4E79' } }, alignment: { vertical: 'center' } };
 const SUBTITLE_STYLE = { font: { name: FONT, italic: true, sz: 11, color: { rgb: '4B5563' } } };
 const HEADER_STYLE = {
   font: { name: FONT, bold: true, sz: 11, color: { rgb: '1F2937' } },
@@ -45,7 +45,7 @@ const HEADER_STYLE = {
 const BODY_STYLE = { font: { name: FONT, sz: 11 }, alignment: { vertical: 'center' }, border: BORDER };
 const TOTAL_STYLE = {
   font: { name: FONT, bold: true, sz: 11 },
-  fill: { patternType: 'solid', fgColor: { rgb: 'E2EFDA' } },
+  fill: { patternType: 'solid', fgColor: { rgb: '8DB4E2' } },
   alignment: { vertical: 'center' },
   border: BORDER,
 };

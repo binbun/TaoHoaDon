@@ -344,7 +344,7 @@ async function prepareQuotationDraft(args: any, ctx: ToolContext) {
     quotationDate,
     title: 'HÓA ĐƠN BÁN HÀNG',
     note: args.note ? String(args.note).slice(0, 1000) : null,
-    status: 'DRAFT',
+    status: 'SENT',
     orderDiscount,
     discountNote: orderDiscount > 0 && args.discountNote ? String(args.discountNote).slice(0, 255) : null,
     items,

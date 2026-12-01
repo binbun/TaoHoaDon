@@ -78,7 +78,7 @@ export const QuotationBuilderPage: React.FC = () => {
   const [quotationNumber, setQuotationNumber] = useState('');
   const [title, setTitle] = useState('HÓA ĐƠN BÁN HÀNG');
   const [quotationDate, setQuotationDate] = useState(todayDay);
-  const [status, setStatus] = useState<string>('DRAFT');
+  const [status, setStatus] = useState<string>('SENT');
   const [previousDebt, setPreviousDebt] = useState<number | string>(0);
   // "Giảm giá": fixed amount off this order's goods
   const [orderDiscount, setOrderDiscount] = useState<number | string>(0);

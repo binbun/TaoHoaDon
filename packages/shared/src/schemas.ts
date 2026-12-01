@@ -109,7 +109,7 @@ export const QuotationSchema = z.object({
   validUntil: z.string().optional(),
   title: z.string().min(1, 'Tiêu đề đơn hàng không được để trống').default('HÓA ĐƠN BÁN HÀNG'),
   note: z.string().max(1000).optional().nullable(),
-  status: QuotationStatusSchema.default('DRAFT'),
+  status: QuotationStatusSchema.default('SENT'),
   // Ignored by the API: "Dư nợ cũ" is computed from the customer's debt
   previousDebt: z.coerce.number().min(0, 'Dư nợ cũ không được âm').default(0).optional(),
   // "Giảm giá": fixed amount off this order's goods (the API rejects more than the goods total)

@@ -113,7 +113,7 @@ describe('Customer debt & payments', () => {
 
     // Typed 999 must be ignored: first order carries the opening debt
     const first = await createFor(id, 3000000, '2026-10-23', 999);
-    expect(first.body.data.status).toBe('DRAFT');
+    expect(first.body.data.status).toBe('SENT');
     expect(first.body.data.previousDebt).toBe(1000000);
     expect(first.body.data.grandTotal).toBe(4000000);
 

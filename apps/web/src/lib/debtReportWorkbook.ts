@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx-js-style';
 import { DebtReportRow, LunarMonth, formatLunarMonth, solarToLunar } from '@taohoadon/shared';
 
 export const showDay = (day: string) => day.split('-').reverse().join('/');
@@ -28,6 +28,59 @@ const MONEY_FORMAT = '#,##0';
 const HEADER = ['Ngày tạo', 'Số đơn hàng', 'Tên KH', 'Tổng tiền hàng', 'Tổng thanh toán', 'Đã TT', 'Còn lại'];
 
 const SUMMARY_HEADER = ['Tên KH', 'Số điện thoại', 'Nợ đầu tháng', 'Phát sinh', 'Đã thanh toán', 'Nợ cuối tháng'];
+
+// ---- Styling (xlsx-js-style) ----
+const FONT = 'Calibri';
+const thin = { style: 'thin', color: { rgb: '9CA3AF' } };
+const BORDER = { top: thin, bottom: thin, left: thin, right: thin };
+
+const TITLE_STYLE = { font: { name: FONT, bold: true, sz: 14, color: { rgb: '14733E' } }, alignment: { vertical: 'center' } };
+const SUBTITLE_STYLE = { font: { name: FONT, italic: true, sz: 11, color: { rgb: '4B5563' } } };
+const HEADER_STYLE = {
+  font: { name: FONT, bold: true, sz: 11, color: { rgb: '1F2937' } },
+  fill: { patternType: 'solid', fgColor: { rgb: 'BDD7EE' } },
+  alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+  border: BORDER,
+};
+const BODY_STYLE = { font: { name: FONT, sz: 11 }, alignment: { vertical: 'center' }, border: BORDER };
+const TOTAL_STYLE = {
+  font: { name: FONT, bold: true, sz: 11 },
+  fill: { patternType: 'solid', fgColor: { rgb: 'E2EFDA' } },
+  alignment: { vertical: 'center' },
+  border: BORDER,
+};
+const NOTE_STYLE = { font: { name: FONT, bold: true, sz: 11, color: { rgb: '92400E' } }, fill: { patternType: 'solid', fgColor: { rgb: 'FEF3C7' } }, border: BORDER };
+
+function cellAt(sheet: XLSX.WorkSheet, r: number, c: number) {
+  const ref = XLSX.utils.encode_cell({ r, c });
+  if (!sheet[ref]) sheet[ref] = { t: 's', v: '' };
+  return sheet[ref] as XLSX.CellObject & { s?: unknown };
+}
+
+function paintRow(sheet: XLSX.WorkSheet, row: number, columns: number, style: object, moneyFrom?: number) {
+  for (let c = 0; c < columns; c++) {
+    const cell = cellAt(sheet, row, c);
+    const isMoney = moneyFrom !== undefined && c >= moneyFrom;
+    cell.s = isMoney ? { ...style, alignment: { ...(style as any).alignment, horizontal: 'right' } } : style;
+  }
+}
+
+// header = row of column names, first data row follows it; totalRow (if any) is the last row
+function styleTable(sheet: XLSX.WorkSheet, opts: { columns: number; headerRow: number; lastRow: number; moneyFrom: number; noteRow?: number }) {
+  const { columns, headerRow, lastRow, moneyFrom, noteRow } = opts;
+  paintRow(sheet, 0, columns, TITLE_STYLE);
+  paintRow(sheet, 1, columns, SUBTITLE_STYLE);
+  if (noteRow !== undefined) {
+    for (let c = 0; c < columns; c++) cellAt(sheet, noteRow, c).s = c < moneyFrom ? NOTE_STYLE : { ...NOTE_STYLE, alignment: { horizontal: 'right' } };
+  }
+  paintRow(sheet, headerRow, columns, HEADER_STYLE);
+  for (let r = headerRow + 1; r < lastRow; r++) paintRow(sheet, r, columns, BODY_STYLE, moneyFrom);
+  paintRow(sheet, lastRow, columns, TOTAL_STYLE, moneyFrom);
+  const rows: XLSX.RowInfo[] = [];
+  rows[0] = { hpt: 24 };
+  rows[headerRow] = { hpt: 24 };
+  sheet['!rows'] = rows;
+}
 
 const lunarDay = (day: string) => {
   const l = solarToLunar(day);
@@ -75,6 +128,13 @@ function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: Lunar
   ];
   sheet['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 34 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];
   formatMoneyColumns(sheet, 3);
+  styleTable(sheet, {
+    columns: HEADER.length,
+    headerRow: 3,
+    lastRow: orders.length + 4,
+    moneyFrom: 3,
+    noteRow: openingDebt === undefined ? undefined : 2,
+  });
   return sheet;
 }
 
@@ -103,6 +163,7 @@ function buildSummarySheet(rows: DebtReportRow[], month: LunarMonth) {
   ];
   sheet['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 18 }];
   formatMoneyColumns(sheet, 2);
+  styleTable(sheet, { columns: SUMMARY_HEADER.length, headerRow: 3, lastRow: active.length + 4, moneyFrom: 2 });
   return sheet;
 }
 

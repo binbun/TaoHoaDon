@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx-js-style';
 import { DebtReportResponse, buildWorkbook, showDay } from '../lib/debtReportWorkbook';
 import {
   LunarMonth,

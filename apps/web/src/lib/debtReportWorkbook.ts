@@ -30,26 +30,27 @@ const HEADER = ['Ngày tạo', 'Số đơn hàng', 'Tên KH', 'Tổng tiền hà
 const SUMMARY_HEADER = ['Tên KH', 'Số điện thoại', 'Nợ đầu tháng', 'Phát sinh', 'Đã thanh toán', 'Nợ cuối tháng'];
 
 // ---- Styling (xlsx-js-style) ----
-const FONT = 'Calibri';
+const FONT = 'Times New Roman';
+const BASE_SIZE = 14;
 const thin = { style: 'thin', color: { rgb: '9CA3AF' } };
 const BORDER = { top: thin, bottom: thin, left: thin, right: thin };
 
-const TITLE_STYLE = { font: { name: FONT, bold: true, sz: 14, color: { rgb: '1F4E79' } }, alignment: { vertical: 'center' } };
-const SUBTITLE_STYLE = { font: { name: FONT, italic: true, sz: 11, color: { rgb: '4B5563' } } };
+const TITLE_STYLE = { font: { name: FONT, bold: true, sz: 20, color: { rgb: '1F4E79' } }, alignment: { vertical: 'center' } };
+const SUBTITLE_STYLE = { font: { name: FONT, italic: true, sz: BASE_SIZE, color: { rgb: '4B5563' } } };
 const HEADER_STYLE = {
-  font: { name: FONT, bold: true, sz: 11, color: { rgb: '1F2937' } },
+  font: { name: FONT, bold: true, sz: BASE_SIZE, color: { rgb: '1F2937' } },
   fill: { patternType: 'solid', fgColor: { rgb: 'BDD7EE' } },
   alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
   border: BORDER,
 };
-const BODY_STYLE = { font: { name: FONT, sz: 11 }, alignment: { vertical: 'center' }, border: BORDER };
+const BODY_STYLE = { font: { name: FONT, sz: BASE_SIZE }, alignment: { vertical: 'center' }, border: BORDER };
 const TOTAL_STYLE = {
-  font: { name: FONT, bold: true, sz: 11 },
+  font: { name: FONT, bold: true, sz: BASE_SIZE },
   fill: { patternType: 'solid', fgColor: { rgb: '8DB4E2' } },
   alignment: { vertical: 'center' },
   border: BORDER,
 };
-const NOTE_STYLE = { font: { name: FONT, bold: true, sz: 11, color: { rgb: '92400E' } }, fill: { patternType: 'solid', fgColor: { rgb: 'FEF3C7' } }, border: BORDER };
+const NOTE_STYLE = { font: { name: FONT, bold: true, sz: BASE_SIZE, color: { rgb: '92400E' } }, fill: { patternType: 'solid', fgColor: { rgb: 'FEF3C7' } }, border: BORDER };
 
 function cellAt(sheet: XLSX.WorkSheet, r: number, c: number) {
   const ref = XLSX.utils.encode_cell({ r, c });
@@ -77,8 +78,9 @@ function styleTable(sheet: XLSX.WorkSheet, opts: { columns: number; headerRow: n
   for (let r = headerRow + 1; r < lastRow; r++) paintRow(sheet, r, columns, BODY_STYLE, moneyFrom);
   paintRow(sheet, lastRow, columns, TOTAL_STYLE, moneyFrom);
   const rows: XLSX.RowInfo[] = [];
-  rows[0] = { hpt: 24 };
-  rows[headerRow] = { hpt: 24 };
+  rows[0] = { hpt: 32 };
+  rows[1] = { hpt: 22 };
+  rows[headerRow] = { hpt: 32 };
   sheet['!rows'] = rows;
 }
 
@@ -126,7 +128,7 @@ function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: Lunar
     { s: { r: 0, c: 0 }, e: { r: 0, c: HEADER.length - 1 } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: HEADER.length - 1 } },
   ];
-  sheet['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 34 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];
+  sheet['!cols'] = [{ wch: 31 }, { wch: 21 }, { wch: 44 }, { wch: 21 }, { wch: 23 }, { wch: 21 }, { wch: 21 }];
   formatMoneyColumns(sheet, 3);
   styleTable(sheet, {
     columns: HEADER.length,
@@ -161,7 +163,7 @@ function buildSummarySheet(rows: DebtReportRow[], month: LunarMonth) {
     { s: { r: 0, c: 0 }, e: { r: 0, c: SUMMARY_HEADER.length - 1 } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: SUMMARY_HEADER.length - 1 } },
   ];
-  sheet['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 18 }];
+  sheet['!cols'] = [{ wch: 44 }, { wch: 21 }, { wch: 23 }, { wch: 21 }, { wch: 21 }, { wch: 23 }];
   formatMoneyColumns(sheet, 2);
   styleTable(sheet, { columns: SUMMARY_HEADER.length, headerRow: 3, lastRow: active.length + 4, moneyFrom: 2 });
   return sheet;

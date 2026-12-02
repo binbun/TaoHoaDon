@@ -1,18 +1,59 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
+// On phones (< md) every row is rendered as a stacked card: each cell shows its
+// column header (copied from <thead> into data-label) above its value.
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
-    <table
-      ref={ref}
-      className={cn('w-full caption-bottom text-sm text-left border-collapse', className)}
-      {...props}
-    />
-  </div>
-));
+>(({ className, ...props }, ref) => {
+  const innerRef = React.useRef<HTMLTableElement | null>(null);
+  const setRefs = React.useCallback(
+    (node: HTMLTableElement | null) => {
+      innerRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) (ref as React.MutableRefObject<HTMLTableElement | null>).current = node;
+    },
+    [ref]
+  );
+
+  React.useEffect(() => {
+    const table = innerRef.current;
+    if (!table) return;
+    const applyLabels = () => {
+      const heads = Array.from(table.querySelectorAll('thead th')).map(
+        (th) => (th.textContent || '').trim()
+      );
+      table.querySelectorAll('tbody tr').forEach((tr) => {
+        Array.from(tr.children).forEach((td, i) => {
+          const el = td as HTMLElement;
+          const label = heads[i] && heads[i] !== 'Thao tác' ? heads[i] : '';
+          if (label && (el as HTMLTableCellElement).colSpan <= 1) {
+            if (el.dataset.label !== label) el.dataset.label = label;
+          } else if (el.dataset.label) {
+            delete el.dataset.label;
+          }
+        });
+      });
+    };
+    applyLabels();
+    const body = table.querySelector('tbody');
+    if (!body) return;
+    const observer = new MutationObserver(applyLabels);
+    observer.observe(body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
+
+  return (
+    <div className="relative w-full overflow-auto">
+      <table
+        ref={setRefs}
+        className={cn('table-stack w-full caption-bottom text-sm text-left border-collapse', className)}
+        {...props}
+      />
+    </div>
+  );
+});
 Table.displayName = 'Table';
 
 const TableHeader = React.forwardRef<

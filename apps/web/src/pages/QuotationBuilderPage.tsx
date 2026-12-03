@@ -339,7 +339,8 @@ export const QuotationBuilderPage: React.FC = () => {
       ...it,
       sortOrder: idx,
     })),
-    Number(previousDebt) || 0,
+    // New orders don't carry old debt (it's display-only); saved orders keep whatever they were saved with
+    existingQuote ? Number(existingQuote.previousDebt) || 0 : 0,
     Number(orderDiscount) || 0
   );
 
@@ -1017,8 +1018,8 @@ export const QuotationBuilderPage: React.FC = () => {
 
               {Number(previousDebt) > 0 && (
                 <div className="flex items-center justify-between text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-200/80 pt-2.5 font-medium">
-                  <span>Dư nợ cũ:</span>
-                  <span className="font-bold text-amber-700">+{formatCurrency(Number(previousDebt))}</span>
+                  <span>Dư nợ cũ{existingQuote ? '' : ' (chỉ để tham khảo)'}:</span>
+                  <span className="font-bold text-amber-700">{existingQuote ? '+' : ''}{formatCurrency(Number(previousDebt))}</span>
                 </div>
               )}
 

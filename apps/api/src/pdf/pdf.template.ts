@@ -586,15 +586,9 @@ export function renderQuotationHtml(quotation: Quotation): string {
             <span>-${formatCurrency(quotation.orderDiscount)}</span>
           </div>
         ` : ''}
-        ${(quotation.previousDebt && quotation.previousDebt > 0) ? `
-          <div class="summary-row" style="color: #b91c1c; font-weight: 600;">
-            <span>Dư nợ cũ:</span>
-            <span>+${formatCurrency(quotation.previousDebt)}</span>
-          </div>
-        ` : ''}
         <div class="summary-row grand-total">
           <span>TỔNG CỘNG:</span>
-          <span class="amount">${formatCurrency(quotation.grandTotal)}</span>
+          <span class="amount">${formatCurrency(quotation.grandTotal - (quotation.previousDebt || 0))}</span>
         </div>
       </div>
     </div>

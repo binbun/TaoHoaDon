@@ -518,8 +518,7 @@ export const QuotationPreviewPage: React.FC = () => {
                       2 +
                       (quotation.discountTotal > 0 ? 1 : 0) +
                       (quotation.vatTotal > 0 ? 1 : 0) +
-                      ((quotation.orderDiscount ?? 0) > 0 ? 1 : 0) +
-                      (quotation.previousDebt && quotation.previousDebt > 0 ? 1 : 0)
+                      ((quotation.orderDiscount ?? 0) > 0 ? 1 : 0)
                     }
                     className="py-2.5 px-2 align-top text-left"
                   >
@@ -580,15 +579,9 @@ export const QuotationPreviewPage: React.FC = () => {
                     <td className="py-1 px-2.5 text-right font-bold whitespace-nowrap">-{formatCurrency(quotation.orderDiscount)}</td>
                   </tr>
                 )}
-                {quotation.previousDebt && quotation.previousDebt > 0 ? (
-                  <tr className="text-amber-800 bg-amber-50/60 font-semibold text-[12px]">
-                    <td className="py-1.5 px-2.5 text-right whitespace-nowrap">Dư nợ cũ từ các đơn trước:</td>
-                    <td className="py-1.5 px-2.5 text-right font-bold text-amber-700 whitespace-nowrap">+{formatCurrency(quotation.previousDebt)}</td>
-                  </tr>
-                ) : null}
                 <tr className="border-t border-slate-300 text-slate-900 text-[14px] font-black bg-emerald-50/40">
                   <td className="py-2.5 px-2.5 text-right uppercase whitespace-nowrap">TỔNG CỘNG:</td>
-                  <td className="py-2.5 px-2.5 text-right text-[#1B9550] text-[16px] whitespace-nowrap">{formatCurrency(quotation.grandTotal)}</td>
+                  <td className="py-2.5 px-2.5 text-right text-[#1B9550] text-[16px] whitespace-nowrap">{formatCurrency(quotation.grandTotal - (quotation.previousDebt || 0))}</td>
                 </tr>
               </tfoot>
             </table>

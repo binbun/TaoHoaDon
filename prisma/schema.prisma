@@ -64,6 +64,8 @@ model Quotation {
   quotationNumber String          @unique
   customerId      String
   customer        Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customerPhone   String? // snapshot at save time, so later customer edits do not change old orders
+  customerAddress String?
   quotationDate   DateTime        @default(now())
   validUntil      DateTime
   title           String          @default("HÓA ĐƠN BÁN HÀNG")

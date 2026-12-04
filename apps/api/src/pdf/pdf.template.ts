@@ -497,14 +497,14 @@ export function renderQuotationHtml(quotation: Quotation): string {
           <span>Người đại diện:</span> <strong>${customer.contactName}</strong>
         </div>` : ''}
         <div class="info-row">
-          <span>Điện thoại:</span> ${customer?.phone || '---'}
+          <span>Điện thoại:</span> ${(quotation.customerPhone ?? customer?.phone) || '---'}
         </div>
         ${customer?.email ? `
         <div class="info-row">
           <span>Email:</span> ${customer.email}
         </div>` : ''}
         <div class="info-row">
-          <span>Địa chỉ giao hàng:</span> ${customer?.address || '---'}
+          <span>Địa chỉ giao hàng:</span> ${(quotation.customerAddress ?? customer?.address) || '---'}
         </div>
         <div class="info-row">
           <span>Mã số thuế:</span> ${customer?.taxCode || '---'}
@@ -930,11 +930,11 @@ export function renderDeliverySlipHtml(quotation: Quotation): string {
         </div>
         <div class="delivery-item">
           <span class="label">Điện thoại:</span>
-          <strong>${customer?.phone || '---'}</strong>
+          <strong>${(quotation.customerPhone ?? customer?.phone) || '---'}</strong>
         </div>
         <div class="delivery-item" style="grid-column: span 2;">
           <span class="label">Địa chỉ giao:</span>
-          <span>${customer?.address || '---'}</span>
+          <span>${(quotation.customerAddress ?? customer?.address) || '---'}</span>
         </div>
       </div>
     </div>

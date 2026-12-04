@@ -179,6 +179,8 @@ export interface Quotation {
   quotationNumber: string;
   customerId: string;
   customer?: Customer;
+  customerPhone?: string | null; // phone / delivery address as saved on this order
+  customerAddress?: string | null;
   quotationDate: string;
   validUntil?: string | null;
   title: string;

@@ -237,6 +237,8 @@ export async function createQuotation(req: AuthenticatedRequest, res: Response, 
         data: {
           quotationNumber,
           customerId: validatedData.customerId,
+          customerPhone: validatedData.customer?.phone !== undefined ? validatedData.customer.phone?.trim() || null : customer.phone,
+          customerAddress: validatedData.customer?.address !== undefined ? validatedData.customer.address?.trim() || null : customer.address,
           quotationDate: new Date(validatedData.quotationDate),
           validUntil: validatedData.validUntil ? new Date(validatedData.validUntil) : new Date(validatedData.quotationDate),
           title: validatedData.title.trim(),
@@ -422,6 +424,8 @@ export async function updateQuotation(req: AuthenticatedRequest, res: Response, 
       const updated = await tx.quotation.update({
         where: { id },
         data: {
+          ...(validatedData.customer?.phone !== undefined ? { customerPhone: validatedData.customer.phone?.trim() || null } : {}),
+          ...(validatedData.customer?.address !== undefined ? { customerAddress: validatedData.customer.address?.trim() || null } : {}),
           quotationDate: new Date(validatedData.quotationDate),
           validUntil: validatedData.validUntil ? new Date(validatedData.validUntil) : new Date(validatedData.quotationDate),
           title: validatedData.title.trim(),

@@ -455,11 +455,11 @@ export const QuotationPreviewPage: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-slate-500 inline-block w-28">Điện thoại:</span>
-                  <span>{customer?.phone || '---'}</span>
+                  <span>{(quotation.customerPhone ?? customer?.phone) || '---'}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 inline-block w-28">Địa chỉ giao hàng:</span>
-                  <span>{customer?.address || '---'}</span>
+                  <span>{(quotation.customerAddress ?? customer?.address) || '---'}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 inline-block w-28">Mã số thuế:</span>
@@ -666,11 +666,11 @@ export const QuotationPreviewPage: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-slate-500 inline-block w-24">Điện thoại:</span>
-                  <strong className="text-slate-900">{customer?.phone || '---'}</strong>
+                  <strong className="text-slate-900">{(quotation.customerPhone ?? customer?.phone) || '---'}</strong>
                 </div>
                 <div className="col-span-2">
                   <span className="text-slate-500 inline-block w-24">Địa chỉ giao:</span>
-                  <span className="text-slate-800 font-medium">{customer?.address || '---'}</span>
+                  <span className="text-slate-800 font-medium">{(quotation.customerAddress ?? customer?.address) || '---'}</span>
                 </div>
               </div>
             </div>

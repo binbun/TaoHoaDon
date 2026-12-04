@@ -200,8 +200,8 @@ export const QuotationBuilderPage: React.FC = () => {
 
     if (q.customer) {
       setCompanyName(q.customer.companyName);
-      setPhone(q.customer.phone || '');
-      setAddress(q.customer.address || '');
+      setPhone((q.customerPhone ?? q.customer.phone) || '');
+      setAddress((q.customerAddress ?? q.customer.address) || '');
       setTaxCode(q.customer.taxCode || '');
     }
 

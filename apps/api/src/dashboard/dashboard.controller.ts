@@ -61,8 +61,11 @@ export async function getDashboardStats(req: AuthenticatedRequest, res: Response
 
     allQuotations.forEach((q) => {
       // Sales value only: "Dư nợ cũ" carried onto an invoice was already counted on earlier orders
+      // Drafts are not real orders yet: exclude them from total revenue
       const amount = getOrderAmount(q);
-      totalGrandTotal += amount;
+      if (q.status !== 'DRAFT') {
+        totalGrandTotal += amount;
+      }
       if (q.status === 'PAID' || q.status === 'ACCEPTED') {
         acceptedGrandTotal += amount;
         statusDistribution.PAID = (statusDistribution.PAID || 0) + 1;

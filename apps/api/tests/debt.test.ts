@@ -152,6 +152,18 @@ describe('Customer debt ledger', () => {
     const { invoices, rows } = buildDebtReport({ customers, orders, payments: [], fromDay: '2026-10-10', toDay: '2026-11-08' });
     expect(invoices[0]).toMatchObject({ paid: 2000000, remaining: 4000000 });
     expect(rows[0].currentDebt).toBe(4000000);
+    const report = buildDebtReport({
+      customers: [{ id: 'c1', companyName: 'An', openingDebt: 0 }],
+      orders: [
+        { id: '1', customerId: 'c1', quotationNumber: 'DH-1', quotationDay: '2026-01-10', status: 'SENT', grandTotal: 5000000, previousDebt: 0, createdAt: '2026-01-10' },
+        { id: '2', customerId: 'c1', quotationNumber: 'DH-DRAFT', quotationDay: '2026-01-15', status: 'DRAFT', grandTotal: 9000000, previousDebt: 0, createdAt: '2026-01-15' },
+      ],
+      payments: [],
+      fromDay: '2026-01-01',
+      toDay: '2026-01-31',
+    });
+    expect(report.rows[0]?.billed).toBe(5000000);
+    expect(report.invoices.map((i) => i.quotationNumber)).toEqual(['DH-1']);
   });
 });
 

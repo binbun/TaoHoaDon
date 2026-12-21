@@ -218,7 +218,8 @@ export function buildDebtReport(input: DebtReportInput): {
   const time = (d: string | Date) => new Date(d).getTime();
 
   for (const c of input.customers) {
-    const orders = input.orders.filter((o) => o.customerId === c.id);
+    // Drafts are not real orders yet: keep them out of the debt report / export
+    const orders = input.orders.filter((o) => o.customerId === c.id && o.status !== 'DRAFT');
     const payments = input.payments.filter((p) => p.customerId === c.id);
     const ledger: Omit<DebtReportEntry, 'customerId' | 'companyName'>[] = [];
     const settledWithoutPayment = new Map<string, number>();

@@ -72,3 +72,189 @@ export async function getDebtReport(req: AuthenticatedRequest, res: Response, ne
     next(error);
   }
 }
+
+export async function getProductSalesReport(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const currentUser = req.user;
+    const nowVn = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const currentYear = nowVn.getUTCFullYear();
+    const currentMonth = nowVn.getUTCMonth() + 1;
+
+    const period = req.query.period === 'year' ? 'year' : 'month';
+    const year = req.query.year ? Number(req.query.year) : currentYear;
+    const month = req.query.month ? Number(req.query.month) : currentMonth;
+    const brand = typeof req.query.brand === 'string' ? req.query.brand.trim() : '';
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
+    const includeDraft = req.query.includeDraft === 'true';
+
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      return res.status(400).json({ success: false, message: 'Năm không hợp lệ' });
+    }
+    if (period === 'month' && (!Number.isInteger(month) || month < 1 || month > 12)) {
+      return res.status(400).json({ success: false, message: 'Tháng không hợp lệ' });
+    }
+
+    const startDate =
+      period === 'year' ? new Date(Date.UTC(year, 0, 1)) : new Date(Date.UTC(year, month - 1, 1));
+    const endDate =
+      period === 'year' ? new Date(Date.UTC(year + 1, 0, 1)) : new Date(Date.UTC(year, month, 1));
+
+    const quotationWhere: any = {
+      quotationDate: {
+        gte: startDate,
+        lt: endDate,
+      },
+    };
+
+    if (!includeDraft) {
+      quotationWhere.status = { not: 'DRAFT' };
+    }
+
+    if (currentUser && currentUser.role === 'USER') {
+      quotationWhere.createdBy = currentUser.id;
+    }
+
+    const [items, dateRecords] = await Promise.all([
+      prisma.quotationItem.findMany({
+        where: {
+          quotation: quotationWhere,
+        },
+        select: {
+          id: true,
+          quotationId: true,
+          productId: true,
+          productCodeSnapshot: true,
+          productNameSnapshot: true,
+          unit: true,
+          quantity: true,
+          total: true,
+          product: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              brand: true,
+              category: true,
+              unit: true,
+            },
+          },
+        },
+      }),
+      prisma.quotation.findMany({
+        where: currentUser?.role === 'USER' ? { createdBy: currentUser.id } : undefined,
+        select: { quotationDate: true },
+      }),
+    ]);
+
+    const yearSet = new Set<number>([currentYear, year]);
+    for (const r of dateRecords) {
+      yearSet.add(r.quotationDate.getUTCFullYear());
+    }
+    const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+
+    const grouped = new Map<
+      string,
+      {
+        key: string;
+        productId: string | null;
+        code: string;
+        name: string;
+        brand: string;
+        category: string;
+        unit: string;
+        totalQuantity: number;
+        totalRevenue: number;
+        quotationIds: Set<string>;
+      }
+    >();
+
+    const brandSet = new Set<string>();
+
+    for (const item of items) {
+      const code = item.product?.code || item.productCodeSnapshot || '';
+      const name = item.product?.name || item.productNameSnapshot;
+      const itemBrand = item.product?.brand || 'Khác';
+      const category = item.product?.category || 'Khác';
+      const unit = item.product?.unit || item.unit || 'Bộ';
+
+      brandSet.add(itemBrand);
+
+      if (brand && brand !== 'ALL' && itemBrand.toUpperCase() !== brand.toUpperCase()) {
+        continue;
+      }
+
+      if (search) {
+        const haystack = `${code} ${name} ${itemBrand} ${category}`.toLowerCase();
+        if (!haystack.includes(search)) {
+          continue;
+        }
+      }
+
+      const key = item.productId || `snapshot:${code}:${name}`;
+      let entry = grouped.get(key);
+      if (!entry) {
+        entry = {
+          key,
+          productId: item.productId,
+          code: code || '—',
+          name,
+          brand: itemBrand,
+          category,
+          unit,
+          totalQuantity: 0,
+          totalRevenue: 0,
+          quotationIds: new Set<string>(),
+        };
+        grouped.set(key, entry);
+      }
+
+      entry.totalQuantity += item.quantity;
+      entry.totalRevenue += item.total;
+      entry.quotationIds.add(item.quotationId);
+    }
+
+    const allOrderIds = new Set<string>();
+    let totalQuantity = 0;
+    let totalRevenue = 0;
+
+    const rows = Array.from(grouped.values())
+      .map((entry) => {
+        totalQuantity += entry.totalQuantity;
+        totalRevenue += entry.totalRevenue;
+        entry.quotationIds.forEach((id) => allOrderIds.add(id));
+        return {
+          key: entry.key,
+          productId: entry.productId,
+          code: entry.code,
+          name: entry.name,
+          brand: entry.brand,
+          category: entry.category,
+          unit: entry.unit,
+          totalQuantity: entry.totalQuantity,
+          totalRevenue: entry.totalRevenue,
+          orderCount: entry.quotationIds.size,
+        };
+      })
+      .sort((a, b) => b.totalQuantity - a.totalQuantity || b.totalRevenue - a.totalRevenue);
+
+    return res.json({
+      success: true,
+      data: {
+        period,
+        year,
+        month: period === 'month' ? month : null,
+        availableYears,
+        availableBrands: Array.from(brandSet).sort(),
+        summary: {
+          totalQuantity,
+          totalRevenue,
+          uniqueProducts: rows.length,
+          totalOrders: allOrderIds.size,
+        },
+        rows,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}

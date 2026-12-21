@@ -12,6 +12,7 @@ import {
   LogOut,
   X,
   Tag,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ChangePasswordModal } from '../components/ChangePasswordModal';
@@ -76,6 +77,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       label: 'Phụ kiện & Tủ bếp',
       path: '/products',
       icon: Package,
+    },
+    {
+      label: 'Sản phẩm đã bán',
+      path: '/product-sales',
+      icon: BarChart3,
     },
     {
       label: 'Thương hiệu',

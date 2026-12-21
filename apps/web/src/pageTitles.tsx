@@ -13,6 +13,7 @@ const PAGE_TITLES: { path: string; title: string }[] = [
   { path: '/quotations/:id/preview', title: 'Xem Trước Đơn Hàng' },
   { path: '/quotations/:id/edit', title: 'Chỉnh Sửa Đơn Hàng' },
   { path: '/products', title: 'Phụ Kiện & Tủ Bếp' },
+  { path: '/product-sales', title: 'Sản Phẩm Đã Bán' },
   { path: '/brands', title: 'Thương Hiệu' },
   { path: '/customers', title: 'Khách Hàng & Đại Lý' },
   { path: '/users', title: 'Quản Lý Tài Khoản' },

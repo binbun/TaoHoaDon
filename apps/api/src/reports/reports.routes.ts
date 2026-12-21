@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import { getDebtReport } from './reports.controller';
+import { getDebtReport, getProductSalesReport } from './reports.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
 
 const router = Router();
 
 router.use(requireAuth);
-router.use(requireRole(['SUPER_ADMIN', 'ADMIN']));
 
-router.get('/debt', getDebtReport);
+router.get('/debt', requireRole(['SUPER_ADMIN', 'ADMIN']), getDebtReport);
+router.get('/product-sales', getProductSalesReport);
 
 export default router;

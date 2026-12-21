@@ -18,7 +18,7 @@ describe('GET /api/reports/product-sales', () => {
     token = login.body.data.token;
 
     const monthRes = await request(app)
-      .get('/api/reports/product-sales?period=month&year=2026&month=12')
+      .get('/api/reports/product-sales?period=month&year=2026&month=12&page=1&limit=10')
       .set('Authorization', `Bearer ${token}`);
 
     expect(monthRes.status).toBe(200);
@@ -27,6 +27,13 @@ describe('GET /api/reports/product-sales', () => {
     expect(monthRes.body.data.year).toBe(2026);
     expect(monthRes.body.data.month).toBe(12);
     expect(Array.isArray(monthRes.body.data.rows)).toBe(true);
+    expect(monthRes.body.data.rows.length).toBeLessThanOrEqual(10);
+    expect(monthRes.body.data.pagination).toMatchObject({
+      total: expect.any(Number),
+      page: 1,
+      limit: 10,
+      totalPages: expect.any(Number),
+    });
     expect(monthRes.body.data.summary).toMatchObject({
       totalQuantity: expect.any(Number),
       totalRevenue: expect.any(Number),

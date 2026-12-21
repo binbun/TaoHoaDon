@@ -86,6 +86,11 @@ export async function getProductSalesReport(req: AuthenticatedRequest, res: Resp
     const brand = typeof req.query.brand === 'string' ? req.query.brand.trim() : '';
     const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
     const includeDraft = req.query.includeDraft === 'true';
+    const fetchAll = req.query.all === 'true';
+    const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '10'), 10) || 10));
+    const sortBy = typeof req.query.sortBy === 'string' ? req.query.sortBy : 'totalQuantity';
+    const sortOrder = req.query.sortOrder === 'asc' ? 'asc' : 'desc';
 
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
       return res.status(400).json({ success: false, message: 'Năm không hợp lệ' });
@@ -217,7 +222,7 @@ export async function getProductSalesReport(req: AuthenticatedRequest, res: Resp
     let totalQuantity = 0;
     let totalRevenue = 0;
 
-    const rows = Array.from(grouped.values())
+    const allRows = Array.from(grouped.values())
       .map((entry) => {
         totalQuantity += entry.totalQuantity;
         totalRevenue += entry.totalRevenue;
@@ -235,7 +240,25 @@ export async function getProductSalesReport(req: AuthenticatedRequest, res: Resp
           orderCount: entry.quotationIds.size,
         };
       })
-      .sort((a, b) => b.totalQuantity - a.totalQuantity || b.totalRevenue - a.totalRevenue);
+      .sort((a, b) => {
+        let cmp = 0;
+        if (sortBy === 'code') {
+          cmp = a.code.localeCompare(b.code, 'vi');
+        } else if (sortBy === 'totalRevenue') {
+          cmp = a.totalRevenue - b.totalRevenue;
+        } else if (sortBy === 'orderCount') {
+          cmp = a.orderCount - b.orderCount;
+        } else {
+          cmp = a.totalQuantity - b.totalQuantity;
+        }
+        if (cmp !== 0) return sortOrder === 'asc' ? cmp : -cmp;
+        return b.totalRevenue - a.totalRevenue;
+      });
+
+    const total = allRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const validPage = Math.min(page, totalPages);
+    const rows = fetchAll ? allRows : allRows.slice((validPage - 1) * limit, validPage * limit);
 
     return res.json({
       success: true,
@@ -248,8 +271,14 @@ export async function getProductSalesReport(req: AuthenticatedRequest, res: Resp
         summary: {
           totalQuantity,
           totalRevenue,
-          uniqueProducts: rows.length,
+          uniqueProducts: total,
           totalOrders: allOrderIds.size,
+        },
+        pagination: {
+          total,
+          page: fetchAll ? 1 : validPage,
+          limit: fetchAll ? total || limit : limit,
+          totalPages: fetchAll ? 1 : totalPages,
         },
         rows,
       },

@@ -1,7 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Download,
   FileText,
   Package,
@@ -10,7 +14,12 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { formatCurrency } from '@taohoadon/shared';
-import { useProductSales, ProductSalesRow } from '../hooks/useProductSales';
+import {
+  useProductSales,
+  buildProductSalesQueryString,
+  ProductSalesReportResponse,
+} from '../hooks/useProductSales';
+import { apiClient } from '../api/client';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
@@ -38,6 +47,7 @@ type SortField = 'totalQuantity' | 'totalRevenue' | 'orderCount' | 'code';
 type SortDirection = 'asc' | 'desc';
 
 const MONTHS = Array.from({ length: 12 }, (_, idx) => idx + 1);
+const PAGE_SIZE_OPTIONS = [10, 30, 50, 100];
 
 export const ProductSalesPage: React.FC = () => {
   const now = useMemo(() => new Date(), []);
@@ -49,6 +59,9 @@ export const ProductSalesPage: React.FC = () => {
   const [includeDraft, setIncludeDraft] = useState<boolean>(false);
   const [sortField, setSortField] = useState<SortField>('totalQuantity');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const { data, isLoading } = useProductSales({
     period,
@@ -57,6 +70,10 @@ export const ProductSalesPage: React.FC = () => {
     brand,
     search,
     includeDraft,
+    page: currentPage,
+    limit: pageSize,
+    sortBy: sortField,
+    sortOrder: sortDirection,
   });
 
   const availableYears = useMemo(() => {
@@ -68,19 +85,14 @@ export const ProductSalesPage: React.FC = () => {
     return data?.availableBrands || [];
   }, [data?.availableBrands]);
 
-  const sortedRows: ProductSalesRow[] = useMemo(() => {
-    const rows = [...(data?.rows || [])];
-    rows.sort((a, b) => {
-      let cmp = 0;
-      if (sortField === 'code') {
-        cmp = a.code.localeCompare(b.code, 'vi');
-      } else {
-        cmp = a[sortField] - b[sortField];
-      }
-      return sortDirection === 'asc' ? cmp : -cmp;
-    });
-    return rows;
-  }, [data?.rows, sortField, sortDirection]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [period, year, month, brand, search, includeDraft, sortField, sortDirection]);
+
+  const paginatedRows = data?.rows || [];
+  const totalItems = data?.pagination?.total ?? paginatedRows.length;
+  const totalPages = data?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalItems / pageSize));
+  const validPage = data?.pagination?.page ?? Math.min(currentPage, totalPages);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -91,33 +103,53 @@ export const ProductSalesPage: React.FC = () => {
     }
   };
 
-  const handleExportCsv = () => {
-    if (!sortedRows.length) return;
-    const header = ['STT', 'Mã SP', 'Tên sản phẩm', 'Thương hiệu', 'Danh mục', 'ĐVT', 'Số đơn', 'Số lượng đã bán', 'Doanh số'];
-    const csvLines = [
-      header.join(','),
-      ...sortedRows.map((r, i) =>
-        [
-          i + 1,
-          `"${(r.code || '').replace(/"/g, '""')}"`,
-          `"${(r.name || '').replace(/"/g, '""')}"`,
-          `"${(r.brand || '').replace(/"/g, '""')}"`,
-          `"${(r.category || '').replace(/"/g, '""')}"`,
-          `"${(r.unit || '').replace(/"/g, '""')}"`,
-          r.orderCount,
-          r.totalQuantity,
-          Math.round(r.totalRevenue),
-        ].join(',')
-      ),
-    ];
-    const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const suffix = period === 'month' ? `T${String(month).padStart(2, '0')}-${year}` : `${year}`;
-    link.href = url;
-    link.download = `san-pham-da-ban-${suffix}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const handleExportCsv = async () => {
+    if (!totalItems || isExporting) return;
+    try {
+      setIsExporting(true);
+      const qs = buildProductSalesQueryString({
+        period,
+        year,
+        month,
+        brand,
+        search,
+        includeDraft,
+        sortBy: sortField,
+        sortOrder: sortDirection,
+        all: true,
+      });
+      const fullData = await apiClient<ProductSalesReportResponse>(`/reports/product-sales?${qs}`);
+      const allRows = fullData.rows || [];
+      if (!allRows.length) return;
+
+      const header = ['STT', 'Mã SP', 'Tên sản phẩm', 'Thương hiệu', 'Danh mục', 'ĐVT', 'Số đơn', 'Số lượng đã bán', 'Doanh số'];
+      const csvLines = [
+        header.join(','),
+        ...allRows.map((r, i) =>
+          [
+            i + 1,
+            `"${(r.code || '').replace(/"/g, '""')}"`,
+            `"${(r.name || '').replace(/"/g, '""')}"`,
+            `"${(r.brand || '').replace(/"/g, '""')}"`,
+            `"${(r.category || '').replace(/"/g, '""')}"`,
+            `"${(r.unit || '').replace(/"/g, '""')}"`,
+            r.orderCount,
+            r.totalQuantity,
+            Math.round(r.totalRevenue),
+          ].join(',')
+        ),
+      ];
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const suffix = period === 'month' ? `T${String(month).padStart(2, '0')}-${year}` : `${year}`;
+      link.href = url;
+      link.download = `san-pham-da-ban-${suffix}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const periodLabel =
@@ -144,9 +176,9 @@ export const ProductSalesPage: React.FC = () => {
           size="md"
           leftIcon={<Download className="w-4 h-4" />}
           onClick={handleExportCsv}
-          disabled={!sortedRows.length}
+          disabled={!totalItems || isExporting}
         >
-          Xuất CSV
+          {isExporting ? 'Đang xuất...' : 'Xuất CSV'}
         </Button>
       </div>
 
@@ -334,7 +366,7 @@ export const ProductSalesPage: React.FC = () => {
               <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>
-        ) : sortedRows.length === 0 ? (
+        ) : paginatedRows.length === 0 ? (
           <div className="p-8">
             <EmptyState
               icon={<Package className="w-8 h-8 text-slate-400" />}
@@ -394,10 +426,10 @@ export const ProductSalesPage: React.FC = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedRows.map((row, idx) => (
+                {paginatedRows.map((row, idx) => (
                   <TableRow key={row.key} className="hover:bg-slate-50/70">
                     <TableCell className="text-center text-xs text-slate-500 font-medium">
-                      {idx + 1}
+                      {(validPage - 1) * pageSize + idx + 1}
                     </TableCell>
                     <TableCell className="font-mono text-xs font-bold text-slate-800 whitespace-nowrap">
                       {row.code}
@@ -429,6 +461,88 @@ export const ProductSalesPage: React.FC = () => {
                 ))}
               </TableBody>
             </Table>
+
+            {/* Pagination Toolbar */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50/50 text-xs text-slate-600">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span>
+                  Hiển thị{' '}
+                  <strong className="text-slate-900">
+                    {totalItems === 0 ? 0 : (validPage - 1) * pageSize + 1} -{' '}
+                    {Math.min(validPage * pageSize, totalItems)}
+                  </strong>{' '}
+                  trong tổng số <strong className="text-slate-900">{totalItems}</strong> mặt hàng
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <span>| Số lượng / trang:</span>
+                  <div className="w-24">
+                    <Select
+                      value={pageSize.toString()}
+                      onValueChange={(val) => {
+                        setPageSize(Number(val));
+                        setCurrentPage(1);
+                      }}
+                    >
+                      <SelectTrigger className="h-8 text-xs py-1 px-2.5 bg-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PAGE_SIZE_OPTIONS.map((size) => (
+                          <SelectItem key={size} value={size.toString()}>
+                            {size} dòng
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(1)}
+                  disabled={validPage <= 1}
+                  className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  title="Trang đầu"
+                  aria-label="Trang đầu"
+                >
+                  <ChevronsLeft className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                  disabled={validPage <= 1}
+                  className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  title="Trang trước"
+                  aria-label="Trang trước"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                <span className="px-3 py-1 font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg">
+                  Trang {validPage} / {totalPages}
+                </span>
+
+                <button
+                  onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                  disabled={validPage >= totalPages}
+                  className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  title="Trang sau"
+                  aria-label="Trang sau"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={validPage >= totalPages}
+                  className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  title="Trang cuối"
+                  aria-label="Trang cuối"
+                >
+                  <ChevronsRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </Card>

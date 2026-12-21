@@ -5,11 +5,11 @@ import { useToast } from '../context/ToastContext';
 import { apiClient } from '../api/client';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
-import { Building2, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Building2, Lock, Mail } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState('admin@baogia.vn');
-  const [password, setPassword] = useState('123456');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const { login } = useAuth();
@@ -40,11 +40,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleFillDemo = () => {
-    setEmail('admin@baogia.vn');
-    setPassword('123456');
-  };
-
   return (
     <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
       {/* Background Decorative Pattern */}
@@ -63,7 +58,7 @@ export const LoginPage: React.FC = () => {
           <Input
             label="Tài khoản hoặc Email"
             type="text"
-            placeholder="admin@baogia.vn hoặc hoang.bui"
+            placeholder="Nhập tài khoản hoặc email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             leftElement={<Mail className="w-4 h-4" />}
@@ -73,7 +68,7 @@ export const LoginPage: React.FC = () => {
           <Input
             label="Mật khẩu"
             type="password"
-            placeholder="••••••"
+            placeholder="Nhập mật khẩu"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             leftElement={<Lock className="w-4 h-4" />}

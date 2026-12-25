@@ -513,7 +513,7 @@ export const QuotationPreviewPage: React.FC = () => {
               <tfoot>
                 <tr className="border-t-2 border-slate-400 font-medium text-slate-700 text-[12px]">
                   <td
-                    colSpan={5}
+                    colSpan={3}
                     rowSpan={
                       2 +
                       (quotation.discountTotal > 0 ? 1 : 0) +
@@ -556,31 +556,34 @@ export const QuotationPreviewPage: React.FC = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="py-2.5 px-2.5 text-right whitespace-nowrap font-medium text-slate-600">Tạm tính:</td>
+                  <td colSpan={3} className="py-2.5 px-2.5 text-right whitespace-nowrap font-medium text-slate-600">Tạm tính:</td>
                   <td className="py-2.5 px-2.5 text-right font-bold text-slate-900 whitespace-nowrap">{formatCurrency(quotation.subtotal)}</td>
                 </tr>
                 {quotation.discountTotal > 0 && (
                   <tr className="text-rose-600 text-[12px]">
-                    <td className="py-1 px-2.5 text-right whitespace-nowrap">Tổng chiết khấu:</td>
+                    <td colSpan={3} className="py-1 px-2.5 text-right whitespace-nowrap">Tổng chiết khấu:</td>
                     <td className="py-1 px-2.5 text-right font-bold whitespace-nowrap">-{formatCurrency(quotation.discountTotal)}</td>
                   </tr>
                 )}
                 {quotation.vatTotal > 0 && (
                   <tr className="text-slate-700 text-[12px]">
-                    <td className="py-1 px-2.5 text-right whitespace-nowrap">Thuế GTGT (VAT):</td>
+                    <td colSpan={3} className="py-1 px-2.5 text-right whitespace-nowrap">Thuế GTGT (VAT):</td>
                     <td className="py-1 px-2.5 text-right font-bold text-slate-900 whitespace-nowrap">{formatCurrency(quotation.vatTotal)}</td>
                   </tr>
                 )}
                 {(quotation.orderDiscount ?? 0) > 0 && (
                   <tr className="text-rose-600 text-[12px]">
-                    <td className="py-1 px-2.5 text-right whitespace-nowrap">
-                      Giảm giá{quotation.discountNote ? ` (${quotation.discountNote})` : ''}:
+                    <td colSpan={3} className="py-1 px-2.5 text-right">
+                      {/* w-0 + min-w-full: a long note wraps inside the cell instead of widening the table */}
+                      <div className="w-0 min-w-full break-words">
+                        Giảm giá{quotation.discountNote ? ` (${quotation.discountNote})` : ''}:
+                      </div>
                     </td>
                     <td className="py-1 px-2.5 text-right font-bold whitespace-nowrap">-{formatCurrency(quotation.orderDiscount)}</td>
                   </tr>
                 )}
                 <tr className="border-t border-slate-300 text-slate-900 text-[14px] font-black bg-emerald-50/40">
-                  <td className="py-2.5 px-2.5 text-right uppercase whitespace-nowrap">TỔNG CỘNG:</td>
+                  <td colSpan={3} className="py-2.5 px-2.5 text-right uppercase whitespace-nowrap">TỔNG CỘNG:</td>
                   <td className="py-2.5 px-2.5 text-right text-[#1B9550] text-[16px] whitespace-nowrap">{formatCurrency(quotation.grandTotal - (quotation.previousDebt || 0))}</td>
                 </tr>
               </tfoot>

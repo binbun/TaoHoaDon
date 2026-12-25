@@ -379,6 +379,18 @@ export function renderQuotationHtml(quotation: Quotation): string {
       font-size: 11.5px;
       color: #475569;
       padding: 3px 0;
+      gap: 8px;
+    }
+
+    /* a long discount note wraps; the amount stays on one line */
+    .summary-row span:first-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .summary-row span:last-child {
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .summary-row.discount {

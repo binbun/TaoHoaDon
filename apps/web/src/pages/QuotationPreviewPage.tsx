@@ -694,19 +694,19 @@ export const QuotationPreviewPage: React.FC = () => {
                   const productCode = item.productCodeSnapshot || (item as any).product?.code || '---';
                   return (
                     <tr key={item.id || index} className="align-middle">
-                      <td className="py-2 px-2 text-center text-slate-600 border border-slate-800 font-medium">
+                      <td className="py-2.5 px-2 text-center text-[14px] text-slate-600 border border-slate-800 font-medium">
                         {index + 1}
                       </td>
-                      <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-900 border border-slate-800">
+                      <td className="py-2.5 px-2.5 text-center text-[15px] font-mono font-bold text-slate-900 border border-slate-800">
                         {productCode}
                       </td>
-                      <td className="py-2 px-3 text-left font-semibold text-slate-900 border border-slate-800">
+                      <td className="py-2.5 px-3 text-left text-[16px] leading-snug font-semibold text-slate-900 border border-slate-800">
                         {item.productNameSnapshot}
                       </td>
-                      <td className="py-2 px-2 text-center text-slate-700 border border-slate-800">
+                      <td className="py-2.5 px-2 text-center text-[14px] text-slate-700 border border-slate-800">
                         {item.unit || 'Bộ'}
                       </td>
-                      <td className="py-2 px-2 text-center font-bold text-slate-900 text-xs border border-slate-800">
+                      <td className="py-2.5 px-2 text-center text-[17px] font-bold text-slate-900 border border-slate-800">
                         {item.quantity}
                       </td>
                     </tr>

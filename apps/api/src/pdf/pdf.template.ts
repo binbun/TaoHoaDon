@@ -795,6 +795,16 @@ export function renderDeliverySlipHtml(quotation: Quotation): string {
       vertical-align: middle;
     }
 
+    /* product rows are read while counting goods, so they print large */
+    table.delivery-table tbody tr:not(.blank-row) td {
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    table.delivery-table tbody tr:not(.blank-row) td.col-qty {
+      font-size: 16px;
+    }
+
     table.delivery-table th {
       background-color: #f1f5f9;
       font-weight: 800;

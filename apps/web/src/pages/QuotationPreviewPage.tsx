@@ -344,8 +344,12 @@ export const QuotationPreviewPage: React.FC = () => {
             className="text-xs justify-center"
             leftIcon={<Plus className="w-3.5 h-3.5" />}
             onClick={() => setIsPaymentOpen(true)}
-            disabled={(quotation.customerDebt ?? 0) <= 0}
-            title={(quotation.customerDebt ?? 0) <= 0 ? 'Khách không còn nợ' : undefined}
+            disabled={quotation.status === 'DRAFT' || (quotation.customerDebt ?? 0) <= 0}
+            title={
+              quotation.status === 'DRAFT'
+                ? 'Đơn nháp chưa tính vào công nợ'
+                : (quotation.customerDebt ?? 0) <= 0 ? 'Khách không còn nợ' : undefined
+            }
           >
             Ghi nhận thanh toán
           </Button>

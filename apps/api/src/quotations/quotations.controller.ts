@@ -392,6 +392,11 @@ export async function updateQuotation(req: AuthenticatedRequest, res: Response, 
         return { error: 'Đơn hàng đã được thanh toán đủ. Muốn mở lại đơn, hãy xóa khoản thanh toán trước.' };
       }
 
+      // A draft is not owed, so money already paid on it would turn into credit
+      if (requested === 'DRAFT' && current.status !== 'DRAFT' && paid > 0) {
+        return { error: 'Đơn hàng đã có thanh toán, không thể chuyển về bản nháp. Muốn chuyển, hãy xóa khoản thanh toán trước.' };
+      }
+
       let status = requested;
       let markPaid = 0;
       if (isSettledStatus(requested) && !wasSettled) {

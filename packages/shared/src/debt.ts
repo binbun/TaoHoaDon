@@ -5,6 +5,8 @@
  *   currentDebt = openingDebt + Σ remaining of each unpaid order − Σ payments not tied to an order
  *                 − Σ amounts paid beyond an order's own amount
  *
+ * Draft orders are not owed yet. Money recorded on one still counts as paid by the customer.
+ *
  * An order's own amount excludes its "Dư nợ cũ" line (grandTotal − previousDebt),
  * otherwise old debt carried onto the invoice would be counted twice.
  *
@@ -33,7 +35,7 @@ export interface OrderDebtState {
   id: string;
   amount: number; // order's own amount (without carried-over debt)
   paid: number; // payments recorded against this order
-  remaining: number; // still owed on this order (0 once marked PAID)
+  remaining: number; // still owed on this order (0 for drafts and once marked PAID)
 }
 
 export interface PaymentAllocation {
@@ -72,8 +74,8 @@ export function getOrderDebtState(order: DebtOrderInput, payments: DebtPaymentIn
   const paid = round(
     payments.filter((p) => p.quotationId === order.id).reduce((sum, p) => sum + p.amount, 0)
   );
-  // Every order is owed (drafts included); orders marked paid are settled even without payment records (older data)
-  const remaining = isSettledStatus(order.status) ? 0 : Math.max(0, amount - paid);
+  // Drafts are not owed yet; orders marked paid are settled even without payment records (older data)
+  const remaining = order.status === 'DRAFT' || isSettledStatus(order.status) ? 0 : Math.max(0, amount - paid);
   return { id: order.id, amount, paid, remaining };
 }
 
@@ -91,8 +93,12 @@ export function calculateCustomerDebt(
   const orderStates = orders.map((o) => getOrderDebtState(o, payments));
   const unallocated = payments.filter((p) => !p.quotationId).reduce((sum, p) => sum + p.amount, 0);
   const ordersRemaining = orderStates.reduce((sum, o) => sum + o.remaining, 0);
-  // Older data only: money paid beyond an order's amount (it was edited down afterwards) is credit
-  const overpaid = orderStates.reduce((sum, o) => sum + Math.max(0, o.paid - o.amount), 0);
+  // Money paid beyond what an order owes is credit: anything paid on a draft, or (older data) on an
+  // order that was edited down afterwards
+  const overpaid = orderStates.reduce(
+    (sum, o, i) => sum + Math.max(0, o.paid - (orders[i].status === 'DRAFT' ? 0 : o.amount)),
+    0
+  );
 
   return {
     currentDebt: round(openingDebt + ordersRemaining - unallocated - overpaid),

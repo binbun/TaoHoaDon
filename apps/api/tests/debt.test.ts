@@ -27,18 +27,24 @@ describe('Customer debt ledger', () => {
     expect(debt.currentDebt).toBe(4000000);
   });
 
-  it('counts drafts as owed and treats orders marked paid as settled', () => {
+  it('leaves drafts out of the debt and treats orders marked paid as settled', () => {
     const debt = calculateCustomerDebt(
       0,
       [order('A', 1000000, { status: 'DRAFT' }), order('B', 2000000, { status: 'PAID' })],
       []
     );
-    expect(debt.currentDebt).toBe(1000000);
+    expect(debt.currentDebt).toBe(0);
+  });
+
+  it('counts money recorded on a draft as credit and never allocates to a draft', () => {
+    const orders = [order('A', 1000000, { status: 'DRAFT' }), order('B', 2000000)];
+    expect(calculateCustomerDebt(0, orders, [{ quotationId: 'A', amount: 500000 }]).currentDebt).toBe(1500000);
+    expect(allocatePayment(800000, 0, orders, [], 'A')).toEqual([{ quotationId: 'B', amount: 800000 }]);
   });
 
   it('carries opening debt plus the previous bill onto the next order', () => {
-    // First order: 1,000,000 typed as "Dư nợ cũ" + its own 3,000,000 bill, left as draft
-    const debt = calculateCustomerDebt(1000000, [order('FIRST', 4000000, { previousDebt: 1000000, status: 'DRAFT' })], []);
+    // First order: 1,000,000 typed as "Dư nợ cũ" + its own 3,000,000 bill, already sent
+    const debt = calculateCustomerDebt(1000000, [order('FIRST', 4000000, { previousDebt: 1000000 })], []);
     expect(debt.currentDebt).toBe(4000000);
   });
 
@@ -80,9 +86,9 @@ describe('Customer debt ledger', () => {
     expect(debt.currentDebt).toBe(-500000);
   });
 
-  it('counts opening debt and the bill of an order that is still a draft', () => {
+  it('counts only the opening debt while the order is still a draft', () => {
     const debt = calculateCustomerDebt(10061000, [order('FIRST', 31595000, { previousDebt: 10061000, status: 'DRAFT' })], []);
-    expect(debt.currentDebt).toBe(31595000);
+    expect(debt.currentDebt).toBe(10061000);
   });
 
   it('never reads opening debt from an order\'s "Dư nợ cũ"', () => {

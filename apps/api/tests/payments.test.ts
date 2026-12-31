@@ -117,7 +117,7 @@ describe('Customer debt & payments', () => {
     expect(first.body.data.previousDebt).toBe(1000000);
     expect(first.body.data.grandTotal).toBe(4000000);
 
-    // Second order carries opening debt + first (draft) bill
+    // Second order carries opening debt + first bill
     const second = await createFor(id, 2000000, '2026-10-24');
     expect(second.body.data.previousDebt).toBe(4000000);
 

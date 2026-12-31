@@ -22,6 +22,8 @@ export interface DebtReportOrder {
   grandTotal: number;
   paid: number; // paid on this invoice by the end of the period
   remaining: number; // grandTotal − paid (includes old debt on older invoices, so not shown)
+  allocated: number; // payments recorded against this order by the end of the period
+  settled: number; // marked paid by hand without a payment record (older data)
 }
 
 export interface DebtReportResponse {
@@ -111,21 +113,25 @@ interface Allocation {
   orders: DebtReportOrder[]; // "paid" never exceeds the order's own amount
 }
 
-// A payment recorded on one invoice may also settle old debt. Anything above an order's own amount
-// (and anything not on a listed invoice) goes to the old debt first, then to the oldest unpaid orders.
+// Splits what the customer paid the way the app recorded it: money on an order stays on that order,
+// the rest counts towards the old debt.
 function allocatePaid(orders: DebtReportOrder[], customer: DebtReportRow): Allocation {
-  const capped = orders.map((o) => ({ ...o, paid: Math.min(o.paid, o.orderAmount) }));
-  let left = customer.paid - capped.reduce((sum, o) => sum + o.paid, 0);
+  const result = orders.map((o) => ({ ...o, paid: Math.min(o.settled + o.allocated, o.orderAmount) }));
+  let left = customer.paid - result.reduce((sum, o) => sum + o.paid, 0);
   let openingPaid = Math.max(0, Math.min(left, customer.openingBalance));
   left -= openingPaid;
-  for (const o of [...capped].sort((a, b) => a.quotationDate.localeCompare(b.quotationDate) || a.quotationNumber.localeCompare(b.quotationNumber))) {
+  // Older data only (an order edited down after it was paid): the excess goes to the oldest unpaid orders
+  const oldestFirst = [...result].sort(
+    (a, b) => a.quotationDate.localeCompare(b.quotationDate) || a.quotationNumber.localeCompare(b.quotationNumber)
+  );
+  for (const o of oldestFirst) {
     const extra = Math.max(0, Math.min(left, o.orderAmount - o.paid));
     o.paid += extra;
     left -= extra;
   }
-  // Money beyond everything owed (older data) stays visible as credit on the old debt line
+  // Money beyond everything owed stays visible as credit on the old debt line
   openingPaid += left;
-  return { openingPaid, orders: capped };
+  return { openingPaid, orders: result };
 }
 
 // opening: set on a customer's own tab, which starts with their debt from before the period

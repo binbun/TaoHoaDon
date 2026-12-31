@@ -193,6 +193,8 @@ export interface DebtReportInvoice {
   grandTotal: number; // "Tổng thanh toán"
   paid: number; // "Đã TT": paid on this invoice by the last day of the period
   remaining: number; // "Còn lại": grandTotal − paid
+  allocated: number; // payments recorded against this order by the last day of the period
+  settled: number; // marked paid by hand without a payment record (older data)
 }
 
 /**
@@ -295,6 +297,8 @@ export function buildDebtReport(input: DebtReportInput): {
         grandTotal,
         paid,
         remaining: Math.max(0, grandTotal - paid),
+        allocated: round(payments.filter((p) => p.quotationId === o.id && p.paidDay <= toDay).reduce((sum, p) => sum + p.amount, 0)),
+        settled: round(settledWithoutPayment.get(o.id) ?? 0),
       });
     }
   }

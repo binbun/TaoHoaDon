@@ -1,7 +1,15 @@
 import * as XLSX from 'xlsx-js-style';
-import { DebtReportRow, LunarMonth, formatLunarMonth, solarToLunar } from '@taohoadon/shared';
+import { DebtReportRow, solarToLunar } from '@taohoadon/shared';
 
 export const showDay = (day: string) => day.split('-').reverse().join('/');
+
+// A lunar month or a whole lunar year
+export interface DebtReportPeriod {
+  label: string; // e.g. "Tháng 10/2026 âm lịch"
+  unit: 'tháng' | 'năm';
+  start: string; // YYYY-MM-DD, solar
+  end: string;
+}
 
 export interface DebtReportOrder {
   id: string;
@@ -12,7 +20,7 @@ export interface DebtReportOrder {
   orderAmount: number;
   previousDebt: number;
   grandTotal: number;
-  paid: number; // paid on this invoice by the end of the month
+  paid: number; // paid on this invoice by the end of the period
   remaining: number; // grandTotal − paid
 }
 
@@ -27,7 +35,7 @@ const MONEY_FORMAT = '#,##0';
 
 const HEADER = ['Ngày tạo', 'Số đơn hàng', 'Tên KH', 'Tổng tiền hàng', 'Tổng thanh toán', 'Đã TT', 'Còn lại'];
 
-const SUMMARY_HEADER = ['Tên KH', 'Số điện thoại', 'Nợ đầu tháng', 'Phát sinh', 'Đã thanh toán', 'Nợ cuối tháng'];
+const summaryHeader = (unit: DebtReportPeriod['unit']) => ['Tên KH', 'Số điện thoại', `Nợ đầu ${unit}`, 'Phát sinh', 'Đã thanh toán', `Nợ cuối ${unit}`];
 
 // ---- Styling (xlsx-js-style) ----
 const FONT = 'Times New Roman';
@@ -98,12 +106,12 @@ function formatMoneyColumns(sheet: XLSX.WorkSheet, firstMoneyColumn: number) {
   }
 }
 
-// openingDebt: the customer's debt from before the month, shown above their own tab's table
-function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: LunarMonth, openingDebt?: number) {
+// openingDebt: the customer's debt from before the period, shown above their own tab's table
+function buildOrdersSheet(title: string, orders: DebtReportOrder[], period: DebtReportPeriod, openingDebt?: number) {
   const sheet = XLSX.utils.aoa_to_sheet([
-    [`${title} - ${formatLunarMonth(month).toUpperCase()}`],
-    [`Dương lịch ${showDay(month.start)} – ${showDay(month.end)}`],
-    openingDebt === undefined ? [] : [`Nợ cũ trước ${showDay(month.start)}`, '', '', openingDebt],
+    [`${title} - ${period.label.toUpperCase()}`],
+    [`Dương lịch ${showDay(period.start)} – ${showDay(period.end)}`],
+    openingDebt === undefined ? [] : [`Nợ cũ trước ${showDay(period.start)}`, '', '', openingDebt],
     HEADER,
     ...orders.map((o) => [
       `${showDay(o.quotationDate)} (${lunarDay(o.quotationDate)})`,
@@ -140,15 +148,16 @@ function buildOrdersSheet(title: string, orders: DebtReportOrder[], month: Lunar
   return sheet;
 }
 
-// One row per customer with debt or activity in the month; unlike invoice balances, these add up
-function buildSummarySheet(rows: DebtReportRow[], month: LunarMonth) {
+// One row per customer with debt or activity in the period; unlike invoice balances, these add up
+function buildSummarySheet(rows: DebtReportRow[], period: DebtReportPeriod) {
   const active = rows.filter((r) => r.openingBalance || r.billed || r.paid || r.closingBalance);
   const total = (pick: (r: DebtReportRow) => number) => active.reduce((sum, r) => sum + pick(r), 0);
+  const header = summaryHeader(period.unit);
   const sheet = XLSX.utils.aoa_to_sheet([
-    [`TỔNG HỢP CÔNG NỢ - ${formatLunarMonth(month).toUpperCase()}`],
-    [`Dương lịch ${showDay(month.start)} – ${showDay(month.end)}`],
+    [`TỔNG HỢP CÔNG NỢ - ${period.label.toUpperCase()}`],
+    [`Dương lịch ${showDay(period.start)} – ${showDay(period.end)}`],
     [],
-    SUMMARY_HEADER,
+    header,
     ...active.map((r) => [r.companyName, r.phone || '', r.openingBalance, r.billed, r.paid, r.closingBalance]),
     [
       `TỔNG ${active.length} KHÁCH HÀNG`,
@@ -160,12 +169,12 @@ function buildSummarySheet(rows: DebtReportRow[], month: LunarMonth) {
     ],
   ]);
   sheet['!merges'] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: SUMMARY_HEADER.length - 1 } },
-    { s: { r: 1, c: 0 }, e: { r: 1, c: SUMMARY_HEADER.length - 1 } },
+    { s: { r: 0, c: 0 }, e: { r: 0, c: header.length - 1 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: header.length - 1 } },
   ];
   sheet['!cols'] = [{ wch: 44 }, { wch: 21 }, { wch: 23 }, { wch: 21 }, { wch: 21 }, { wch: 23 }];
   formatMoneyColumns(sheet, 2);
-  styleTable(sheet, { columns: SUMMARY_HEADER.length, headerRow: 3, lastRow: active.length + 4, moneyFrom: 2 });
+  styleTable(sheet, { columns: header.length, headerRow: 3, lastRow: active.length + 4, moneyFrom: 2 });
   return sheet;
 }
 
@@ -181,17 +190,17 @@ function makeSheetName(name: string, used: Set<string>) {
   return candidate;
 }
 
-export function buildWorkbook(report: DebtReportResponse, month: LunarMonth) {
+export function buildWorkbook(report: DebtReportResponse, period: DebtReportPeriod) {
   const workbook = XLSX.utils.book_new();
   const used = new Set<string>();
 
-  // First tab: each customer's debt for the month
-  XLSX.utils.book_append_sheet(workbook, buildSummarySheet(report.rows, month), makeSheetName('Tổng hợp', used));
+  // First tab: each customer's debt for the period
+  XLSX.utils.book_append_sheet(workbook, buildSummarySheet(report.rows, period), makeSheetName('Tổng hợp', used));
 
-  // Then every order of the month
+  // Then every order of the period
   XLSX.utils.book_append_sheet(
     workbook,
-    buildOrdersSheet('DANH SÁCH ĐƠN HÀNG', report.orders, month),
+    buildOrdersSheet('DANH SÁCH ĐƠN HÀNG', report.orders, period),
     makeSheetName('Tất cả', used)
   );
 
@@ -207,7 +216,7 @@ export function buildWorkbook(report: DebtReportResponse, month: LunarMonth) {
       const name = orders[0].companyName;
       XLSX.utils.book_append_sheet(
         workbook,
-        buildOrdersSheet(`ĐƠN HÀNG ${name.toUpperCase()}`, orders, month, openingByCustomer.get(orders[0].customerId) ?? 0),
+        buildOrdersSheet(`ĐƠN HÀNG ${name.toUpperCase()}`, orders, period, openingByCustomer.get(orders[0].customerId) ?? 0),
         makeSheetName(name, used)
       );
     });

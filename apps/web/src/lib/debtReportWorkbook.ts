@@ -106,21 +106,45 @@ function formatMoneyColumns(sheet: XLSX.WorkSheet, firstMoneyColumn: number) {
   }
 }
 
-// customer: that customer's debt for the period, shown around the table on their own tab
-function buildOrdersSheet(title: string, orders: DebtReportOrder[], period: DebtReportPeriod, customer?: DebtReportRow) {
+interface Allocation {
+  openingPaid: number; // paid towards the debt from before the period
+  orders: DebtReportOrder[]; // "paid" never exceeds the order's own amount
+}
+
+// A payment recorded on one invoice may also settle old debt. Anything above an order's own amount
+// (and anything not on a listed invoice) goes to the old debt first, then to the oldest unpaid orders.
+function allocatePaid(orders: DebtReportOrder[], customer: DebtReportRow): Allocation {
+  const capped = orders.map((o) => ({ ...o, paid: Math.min(o.paid, o.orderAmount) }));
+  let left = customer.paid - capped.reduce((sum, o) => sum + o.paid, 0);
+  let openingPaid = Math.max(0, Math.min(left, customer.openingBalance));
+  left -= openingPaid;
+  for (const o of [...capped].sort((a, b) => a.quotationDate.localeCompare(b.quotationDate) || a.quotationNumber.localeCompare(b.quotationNumber))) {
+    const extra = Math.max(0, Math.min(left, o.orderAmount - o.paid));
+    o.paid += extra;
+    left -= extra;
+  }
+  // Money beyond everything owed (older data) stays visible as credit on the old debt line
+  openingPaid += left;
+  return { openingPaid, orders: capped };
+}
+
+// opening: set on a customer's own tab, which starts with their debt from before the period
+function buildOrdersSheet(
+  title: string,
+  orders: DebtReportOrder[],
+  period: DebtReportPeriod,
+  opening?: { balance: number; paid: number; closing: number }
+) {
   // Each order counts only its own goods (no carried-over debt), so every money column adds up
   const total = (pick: (o: DebtReportOrder) => number) => orders.reduce((sum, o) => sum + pick(o), 0);
-  const balance = customer
-    ? [
-        ['', '', 'Đã thanh toán trong kỳ', customer.paid],
-        ['', '', `TỔNG CÒN NỢ (đến ${showDay(period.end)})`, customer.closingBalance],
-      ]
-    : [];
   const sheet = XLSX.utils.aoa_to_sheet([
     [`${title} - ${period.label.toUpperCase()}`],
     [`Dương lịch ${showDay(period.start)} – ${showDay(period.end)}`],
-    customer ? [`Nợ cũ trước ${showDay(period.start)}`, '', '', customer.openingBalance] : [],
+    [],
     HEADER,
+    ...(opening
+      ? [[`Nợ cũ trước ${showDay(period.start)}`, '', '', opening.balance, opening.paid, opening.balance - opening.paid]]
+      : []),
     ...orders.map((o) => [
       `${showDay(o.quotationDate)} (${lunarDay(o.quotationDate)})`,
       o.quotationNumber,
@@ -132,12 +156,12 @@ function buildOrdersSheet(title: string, orders: DebtReportOrder[], period: Debt
     [
       '',
       '',
-      `TỔNG ${orders.length} ĐƠN`,
-      total((o) => o.orderAmount),
-      total((o) => o.paid),
-      total((o) => o.orderAmount - o.paid),
+      opening ? `TỔNG NỢ CŨ + ${orders.length} ĐƠN` : `TỔNG ${orders.length} ĐƠN`,
+      total((o) => o.orderAmount) + (opening?.balance ?? 0),
+      total((o) => o.paid) + (opening?.paid ?? 0),
+      total((o) => o.orderAmount - o.paid) + (opening ? opening.balance - opening.paid : 0),
     ],
-    ...balance,
+    ...(opening ? [['', '', `TỔNG CÒN NỢ (đến ${showDay(period.end)})`, '', '', opening.closing]] : []),
   ]);
   sheet['!merges'] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: HEADER.length - 1 } },
@@ -145,15 +169,12 @@ function buildOrdersSheet(title: string, orders: DebtReportOrder[], period: Debt
   ];
   sheet['!cols'] = [{ wch: 31 }, { wch: 21 }, { wch: 48 }, { wch: 21 }, { wch: 21 }, { wch: 21 }];
   formatMoneyColumns(sheet, 3);
-  const totalRow = orders.length + 4;
-  styleTable(sheet, {
-    columns: HEADER.length,
-    headerRow: 3,
-    lastRow: totalRow,
-    moneyFrom: 3,
-    noteRow: customer ? 2 : undefined,
-  });
-  balance.forEach((_, i) => paintRow(sheet, totalRow + 1 + i, HEADER.length, i === 0 ? BODY_STYLE : NOTE_STYLE, 3));
+  const totalRow = orders.length + (opening ? 5 : 4);
+  styleTable(sheet, { columns: HEADER.length, headerRow: 3, lastRow: totalRow, moneyFrom: 3 });
+  if (opening) {
+    paintRow(sheet, 4, HEADER.length, NOTE_STYLE, 3);
+    paintRow(sheet, totalRow + 1, HEADER.length, NOTE_STYLE, 3);
+  }
   return sheet;
 }
 
@@ -206,26 +227,37 @@ export function buildWorkbook(report: DebtReportResponse, period: DebtReportPeri
   // First tab: each customer's debt for the period
   XLSX.utils.book_append_sheet(workbook, buildSummarySheet(report.rows, period), makeSheetName('Tổng hợp', used));
 
-  // Then every order of the period
-  XLSX.utils.book_append_sheet(
-    workbook,
-    buildOrdersSheet('DANH SÁCH ĐƠN HÀNG', report.orders, period),
-    makeSheetName('Tất cả', used)
-  );
-
-  // Then one tab per customer, in name order (grouped by id: two customers may share a name)
+  // Orders grouped by customer id (two customers may share a name), payments spread over them
   const byCustomer = new Map<string, DebtReportOrder[]>();
   for (const o of report.orders) {
     byCustomer.set(o.customerId, [...(byCustomer.get(o.customerId) ?? []), o]);
   }
   const rowByCustomer = new Map(report.rows.map((r) => [r.customerId, r]));
-  [...byCustomer.values()]
-    .sort((a, b) => a[0].companyName.localeCompare(b[0].companyName, 'vi'))
-    .forEach((orders) => {
+  const customers = [...byCustomer.entries()].map(([id, orders]) => {
+    const row = rowByCustomer.get(id)!;
+    return { row, ...allocatePaid(orders, row) };
+  });
+
+  // Then every order of the period
+  const allocated = new Map(customers.flatMap((c) => c.orders.map((o) => [o.id, o])));
+  XLSX.utils.book_append_sheet(
+    workbook,
+    buildOrdersSheet('DANH SÁCH ĐƠN HÀNG', report.orders.map((o) => allocated.get(o.id)!), period),
+    makeSheetName('Tất cả', used)
+  );
+
+  // Then one tab per customer, in name order
+  customers
+    .sort((a, b) => a.row.companyName.localeCompare(b.row.companyName, 'vi'))
+    .forEach(({ row, orders, openingPaid }) => {
       const name = orders[0].companyName;
       XLSX.utils.book_append_sheet(
         workbook,
-        buildOrdersSheet(`ĐƠN HÀNG ${name.toUpperCase()}`, orders, period, rowByCustomer.get(orders[0].customerId)),
+        buildOrdersSheet(`ĐƠN HÀNG ${name.toUpperCase()}`, orders, period, {
+          balance: row.openingBalance,
+          paid: openingPaid,
+          closing: row.closingBalance,
+        }),
         makeSheetName(name, used)
       );
     });

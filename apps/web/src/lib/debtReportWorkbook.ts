@@ -21,7 +21,7 @@ export interface DebtReportOrder {
   previousDebt: number;
   grandTotal: number;
   paid: number; // paid on this invoice by the end of the period
-  remaining: number; // grandTotal − paid
+  remaining: number; // grandTotal − paid (includes old debt on older invoices, so not shown)
 }
 
 export interface DebtReportResponse {
@@ -33,7 +33,7 @@ export interface DebtReportResponse {
 
 const MONEY_FORMAT = '#,##0';
 
-const HEADER = ['Ngày tạo', 'Số đơn hàng', 'Tên KH', 'Tổng tiền hàng', 'Tổng thanh toán', 'Đã TT', 'Còn lại'];
+const HEADER = ['Ngày tạo', 'Số đơn hàng', 'Tên KH', 'Tổng tiền hàng', 'Đã TT', 'Còn lại'];
 
 const summaryHeader = (unit: DebtReportPeriod['unit']) => ['Tên KH', 'Số điện thoại', `Nợ đầu ${unit}`, 'Phát sinh', 'Đã thanh toán', `Nợ cuối ${unit}`];
 
@@ -106,45 +106,54 @@ function formatMoneyColumns(sheet: XLSX.WorkSheet, firstMoneyColumn: number) {
   }
 }
 
-// openingDebt: the customer's debt from before the period, shown above their own tab's table
-function buildOrdersSheet(title: string, orders: DebtReportOrder[], period: DebtReportPeriod, openingDebt?: number) {
+// customer: that customer's debt for the period, shown around the table on their own tab
+function buildOrdersSheet(title: string, orders: DebtReportOrder[], period: DebtReportPeriod, customer?: DebtReportRow) {
+  // Each order counts only its own goods (no carried-over debt), so every money column adds up
+  const total = (pick: (o: DebtReportOrder) => number) => orders.reduce((sum, o) => sum + pick(o), 0);
+  const balance = customer
+    ? [
+        ['', '', 'Đã thanh toán trong kỳ', customer.paid],
+        ['', '', `TỔNG CÒN NỢ (đến ${showDay(period.end)})`, customer.closingBalance],
+      ]
+    : [];
   const sheet = XLSX.utils.aoa_to_sheet([
     [`${title} - ${period.label.toUpperCase()}`],
     [`Dương lịch ${showDay(period.start)} – ${showDay(period.end)}`],
-    openingDebt === undefined ? [] : [`Nợ cũ trước ${showDay(period.start)}`, '', '', openingDebt],
+    customer ? [`Nợ cũ trước ${showDay(period.start)}`, '', '', customer.openingBalance] : [],
     HEADER,
     ...orders.map((o) => [
       `${showDay(o.quotationDate)} (${lunarDay(o.quotationDate)})`,
       o.quotationNumber,
       o.companyName,
       o.orderAmount,
-      o.grandTotal,
       o.paid,
-      o.remaining,
+      o.orderAmount - o.paid,
     ]),
-    // "Tổng thanh toán" / "Còn lại" are not summed: the same old debt repeats on each later invoice
     [
       '',
       '',
       `TỔNG ${orders.length} ĐƠN`,
-      orders.reduce((sum, o) => sum + o.orderAmount, 0),
-      '',
-      orders.reduce((sum, o) => sum + o.paid, 0),
+      total((o) => o.orderAmount),
+      total((o) => o.paid),
+      total((o) => o.orderAmount - o.paid),
     ],
+    ...balance,
   ]);
   sheet['!merges'] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: HEADER.length - 1 } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: HEADER.length - 1 } },
   ];
-  sheet['!cols'] = [{ wch: 31 }, { wch: 21 }, { wch: 44 }, { wch: 21 }, { wch: 23 }, { wch: 21 }, { wch: 21 }];
+  sheet['!cols'] = [{ wch: 31 }, { wch: 21 }, { wch: 48 }, { wch: 21 }, { wch: 21 }, { wch: 21 }];
   formatMoneyColumns(sheet, 3);
+  const totalRow = orders.length + 4;
   styleTable(sheet, {
     columns: HEADER.length,
     headerRow: 3,
-    lastRow: orders.length + 4,
+    lastRow: totalRow,
     moneyFrom: 3,
-    noteRow: openingDebt === undefined ? undefined : 2,
+    noteRow: customer ? 2 : undefined,
   });
+  balance.forEach((_, i) => paintRow(sheet, totalRow + 1 + i, HEADER.length, i === 0 ? BODY_STYLE : NOTE_STYLE, 3));
   return sheet;
 }
 
@@ -209,14 +218,14 @@ export function buildWorkbook(report: DebtReportResponse, period: DebtReportPeri
   for (const o of report.orders) {
     byCustomer.set(o.customerId, [...(byCustomer.get(o.customerId) ?? []), o]);
   }
-  const openingByCustomer = new Map(report.rows.map((r) => [r.customerId, r.openingBalance]));
+  const rowByCustomer = new Map(report.rows.map((r) => [r.customerId, r]));
   [...byCustomer.values()]
     .sort((a, b) => a[0].companyName.localeCompare(b[0].companyName, 'vi'))
     .forEach((orders) => {
       const name = orders[0].companyName;
       XLSX.utils.book_append_sheet(
         workbook,
-        buildOrdersSheet(`ĐƠN HÀNG ${name.toUpperCase()}`, orders, period, openingByCustomer.get(orders[0].customerId) ?? 0),
+        buildOrdersSheet(`ĐƠN HÀNG ${name.toUpperCase()}`, orders, period, rowByCustomer.get(orders[0].customerId)),
         makeSheetName(name, used)
       );
     });

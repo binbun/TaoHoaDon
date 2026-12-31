@@ -137,7 +137,7 @@ export const DebtReportExportModal: React.FC<DebtReportExportModalProps> = ({ is
         <p className="text-[11px] text-slate-500 leading-relaxed">
           File Excel gồm trang <strong>Tổng hợp</strong> (nợ đầu {period.unit}, phát sinh, đã thanh toán, nợ cuối {period.unit} của từng
           khách), trang <strong>Tất cả</strong> liệt kê các đơn hàng tạo trong {period.unit} (Ngày tạo, Số đơn hàng, Tên KH, Tổng tiền
-          hàng, Nợ cũ, Tổng thanh toán, Đã TT, Còn lại), sau đó mỗi khách hàng một trang riêng. Đã TT và Còn lại tính đến
+          hàng, Đã TT, Còn lại), sau đó mỗi khách hàng một trang riêng có nợ cũ và tổng còn nợ. Đã TT và Còn lại tính đến
           hết {period.unit}.
         </p>
 
